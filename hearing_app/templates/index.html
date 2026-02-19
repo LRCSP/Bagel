@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AudiTest - Teste de Audição por Frequências</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== TELA 1: BEM-VINDO ===== -->
+  <div id="screen-welcome" class="screen active">
+    <div class="container">
+      <header class="app-header">
+        <div class="logo-icon">&#128266;</div>
+        <h1>AudiTest</h1>
+        <p class="tagline">Avalie sua audição em todas as frequências sonoras</p>
+      </header>
+
+      <div class="card">
+        <h2>O que este teste faz?</h2>
+        <p>Avalia sua capacidade auditiva em <strong>6 frequências padrão</strong> da audiometria clínica (250 Hz a 8000 Hz), gerando um <strong>audiograma completo</strong> com classificação do grau de perda auditiva em cada orelha.</p>
+        <div class="info-grid">
+          <div class="info-item"><span class="info-icon">&#127925;</span><span>6 frequências testadas (250 – 8000 Hz)</span></div>
+          <div class="info-item"><span class="info-icon">&#128266;</span><span>Ambas as orelhas avaliadas separadamente</span></div>
+          <div class="info-item"><span class="info-icon">&#128202;</span><span>Audiograma profissional gerado ao final</span></div>
+          <div class="info-item"><span class="info-icon">&#9203;</span><span>Duração aproximada: 5 – 10 minutos</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Antes de começar</h2>
+        <ul class="checklist">
+          <li>&#9989; Use fones de ouvido (preferencialmente com isolamento acústico)</li>
+          <li>&#9989; Esteja em ambiente silencioso</li>
+          <li>&#9989; Ajuste o volume do dispositivo para aproximadamente 70%</li>
+          <li>&#9989; Não altere o volume durante o teste</li>
+          <li>&#9989; Concentre-se totalmente na tarefa — alguns sons serão muito suaves</li>
+        </ul>
+      </div>
+
+      <div class="disclaimer">
+        <strong>&#9888;&#65039; Aviso importante:</strong> Este teste é uma triagem indicativa e não substitui avaliação audiológica profissional. Para diagnóstico preciso, consulte um fonoaudiólogo ou otorrinolaringologista.
+      </div>
+
+      <button class="btn btn-primary btn-large" onclick="startCalibration()">Iniciar Teste &#8594;</button>
+    </div>
+  </div>
+
+  <!-- ===== TELA 2: CALIBRAÇÃO ===== -->
+  <div id="screen-calibration" class="screen">
+    <div class="container">
+      <header class="step-header">
+        <div class="step-badge">Passo 1</div>
+        <h2>Calibração de Volume</h2>
+      </header>
+
+      <div class="card">
+        <p>Clique em <strong>"Reproduzir tom"</strong> e ajuste o volume do seu dispositivo até que o som seja <strong>claramente audível, porém confortável</strong> — como ouvir uma conversa normal.</p>
+        <p>Você deverá ouvi-lo pelo fone <strong>direito</strong>.</p>
+
+        <div class="tone-controls">
+          <button class="btn btn-secondary" id="btn-cal-play" onclick="playCalibrationTone()">
+            &#9654; Reproduzir tom de calibração (1000 Hz)
+          </button>
+          <button class="btn btn-outline" id="btn-cal-stop" onclick="stopCalibrationTone()" style="display:none">
+            &#9209;&#65039; Parar som
+          </button>
+        </div>
+
+        <div class="volume-hint">
+          &#128161; <strong>Dica:</strong> o volume ideal é aquele no qual você ouve o tom sem esforço e sem desconforto.
+        </div>
+      </div>
+
+      <div class="card">
+        <p>Volume ajustado corretamente?</p>
+        <button class="btn btn-primary btn-large" onclick="calibrationDone()">
+          Sim, estou pronto &#8594; Iniciar Teste
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TELA 3: TESTE ATIVO ===== -->
+  <div id="screen-test" class="screen">
+    <div class="container">
+      <div class="test-header">
+        <div class="ear-badge" id="test-ear-badge">Orelha Direita</div>
+        <div class="progress-wrap">
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-bar-fill"></div>
+          </div>
+          <p class="progress-label" id="progress-label">Frequência 1 de 6</p>
+        </div>
+      </div>
+
+      <div class="card test-card">
+        <div class="frequency-display">
+          <div class="freq-value" id="freq-display">1000 Hz</div>
+          <div class="freq-label">Frequência sendo testada</div>
+        </div>
+
+        <div class="tone-indicator" id="tone-indicator">
+          <div class="wave-anim" id="wave-anim">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+          <p class="tone-status" id="tone-status">Aguarde...</p>
+        </div>
+
+        <div class="response-area" id="response-area" style="display:none">
+          <p class="response-prompt">Você ouviu o som?</p>
+          <div class="response-buttons">
+            <button class="btn btn-success btn-response" onclick="recordResponse(true)">
+              &#10003; Sim, ouvi
+            </button>
+            <button class="btn btn-danger btn-response" onclick="recordResponse(false)">
+              &#10007; Não ouvi
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="test-hint">
+        <p>&#128276; Responda apenas em relação à orelha <strong id="test-ear-text">direita</strong>.</p>
+        <p><small>Alguns sons serão muito suaves — fique atento.</small></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TELA 4: ENTRE ORELHAS ===== -->
+  <div id="screen-between-ears" class="screen">
+    <div class="container">
+      <div class="card center-card">
+        <div class="big-check">&#10004;</div>
+        <h2>Orelha direita concluída!</h2>
+        <p>Agora vamos testar a <strong>orelha esquerda</strong>. Se necessário, ajuste o fone e continue se concentrando apenas no lado esquerdo.</p>
+        <button class="btn btn-primary btn-large" onclick="startLeftEarTest()">
+          Testar orelha esquerda &#8594;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TELA 5: RESULTADOS ===== -->
+  <div id="screen-results" class="screen">
+    <div class="container">
+      <header class="app-header">
+        <h2>&#128202; Resultado do Teste Auditivo</h2>
+      </header>
+
+      <!-- Audiograma -->
+      <div class="card">
+        <h3>Audiograma</h3>
+        <p class="chart-hint">Quanto mais alto no gráfico, melhor a audição naquela frequência. Linha verde tracejada = limite do normal (25 dB HL).</p>
+        <div class="audiogram-wrap">
+          <canvas id="audiogram-chart"></canvas>
+        </div>
+        <div class="audiogram-legend">
+          <span class="legend-dot right-color"></span> Orelha Direita (O)&nbsp;&nbsp;&nbsp;
+          <span class="legend-dot left-color"></span> Orelha Esquerda (X)
+        </div>
+      </div>
+
+      <!-- Resultados por orelha -->
+      <div class="results-grid">
+        <div class="card" id="card-right">
+          <h3>&#128266; Orelha Direita</h3>
+          <div id="right-classification"></div>
+          <div id="right-details"></div>
+        </div>
+        <div class="card" id="card-left">
+          <h3>&#128266; Orelha Esquerda</h3>
+          <div id="left-classification"></div>
+          <div id="left-details"></div>
+        </div>
+      </div>
+
+      <!-- Avaliação geral -->
+      <div class="card">
+        <h3>&#128203; Avaliação Geral</h3>
+        <div id="overall-assessment"></div>
+      </div>
+
+      <!-- Tabela de thresholds -->
+      <div class="card">
+        <h3>Limiares Auditivos Detalhados</h3>
+        <div class="table-wrap">
+          <table id="thresholds-table">
+            <thead>
+              <tr>
+                <th>Frequência</th>
+                <th>Orelha Direita</th>
+                <th>Orelha Esquerda</th>
+                <th>Classificação</th>
+              </tr>
+            </thead>
+            <tbody id="thresholds-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <strong>&#9888;&#65039; Lembre-se:</strong> Este resultado é apenas uma triagem. Consulte um fonoaudiólogo ou otorrinolaringologista para avaliação e diagnóstico precisos.
+      </div>
+
+      <button class="btn btn-outline btn-large" onclick="restartTest()">&#8635; Refazer o Teste</button>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
